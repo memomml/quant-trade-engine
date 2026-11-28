@@ -1,11 +1,11 @@
 # 📈 quant-trade-engine
 
-> Algorithmic Trading Bot, Technical Indicators (`SMA`, `EMA`, `RSI`, `ATR`), & Historical Market Backtesting Engine in Python.
+> Algorithmic Trading Bot, Technical Indicators (`SMA`, `EMA`, `RSI`, `ATR`), & Real Historical Market Backtesting Engine (`XAUUSD` & `BTC-USD`) in Python.
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Quant](https://img.shields.io/badge/Domain-Algo_Trading_%26_Quant-00F5D4?style=for-the-badge)
-![Win Rate](https://img.shields.io/badge/Win_Rate-64.71%25-27C93F?style=for-the-badge)
-![RR](https://img.shields.io/badge/Risk%3AReward-1%3A1.52-7B2CBF?style=for-the-badge)
+![XAUUSD WR](https://img.shields.io/badge/XAUUSD_Win_Rate-61.11%25-27C93F?style=for-the-badge)
+![RR](https://img.shields.io/badge/Risk%3AReward-1%3A1.53-7B2CBF?style=for-the-badge)
 
 ## 🤖 Strategy: `TrendMomentumBot`
 
@@ -13,8 +13,19 @@
 - **Momentum Entry**: `RSI(14)` in `[42, 65]`
 - **Risk Management**: `2.2x ATR(14)` Stop Loss & `1.55x` Risk:Reward Take Profit (`2%` risk per trade)
 
-## 📊 Historical Backtest Results (`BTC-USD` Daily, 2023–2024, 732 Bars)
+## 📊 Real Historical Market Backtest Results
 
+### 1. `XAUUSD` — Gold Daily (`2022–2024`, `754` Bars)
+| Metric | Value |
+| :--- | :--- |
+| **Total Trades** | `18` (`11` Wins / `7` Losses) |
+| **Win Rate** | **`61.11%`** |
+| **Risk : Reward (Avg Win / Avg Loss)** | **`1 : 1.53`** |
+| **Profit Factor** | **`2.44`** |
+| **Total Return** | **`+21.46%`** (`$10,000` → `$12,146`) |
+| **Max Drawdown** | **`5.88%`** |
+
+### 2. `BTC-USD` — Bitcoin Daily (`2023–2024`, `732` Bars)
 | Metric | Value |
 | :--- | :--- |
 | **Total Trades** | `17` (`11` Wins / `6` Losses) |
