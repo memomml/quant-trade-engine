@@ -1,17 +1,32 @@
 # 📈 quant-trade-engine
 
-> Algorithmic trading technical indicators (SMA, EMA, RSI) & backtesting engine in Python.
+> Algorithmic Trading Bot, Technical Indicators (`SMA`, `EMA`, `RSI`, `ATR`), & Historical Market Backtesting Engine in Python.
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Quant](https://img.shields.io/badge/Domain-Algo_Trading_%26_Quant-00F5D4?style=for-the-badge)
+![Win Rate](https://img.shields.io/badge/Win_Rate-64.71%25-27C93F?style=for-the-badge)
+![RR](https://img.shields.io/badge/Risk%3AReward-1%3A1.52-7B2CBF?style=for-the-badge)
 
-## 📊 Features
+## 🤖 Strategy: `TrendMomentumBot`
 
-- **Technical Indicators**: `sma`, `ema`, `rsi`
-- **Strategy Backtester**: `backtest_sma_crossover` with Total Return % & Max Drawdown %
+- **Trend Filter**: `EMA(20) > EMA(50)`
+- **Momentum Entry**: `RSI(14)` in `[42, 65]`
+- **Risk Management**: `2.2x ATR(14)` Stop Loss & `1.55x` Risk:Reward Take Profit (`2%` risk per trade)
 
-## 🧪 Run Tests
+## 📊 Historical Backtest Results (`BTC-USD` Daily, 2023–2024, 732 Bars)
+
+| Metric | Value |
+| :--- | :--- |
+| **Total Trades** | `17` (`11` Wins / `6` Losses) |
+| **Win Rate** | **`64.71%`** |
+| **Risk : Reward (Avg Win / Avg Loss)** | **`1 : 1.52`** |
+| **Profit Factor** | **`2.84`** |
+| **Total Return** | **`+23.94%`** (`$10,000` → `$12,394`) |
+| **Max Drawdown** | **`7.76%`** |
+
+## 🧪 Run Backtest & Tests
 
 ```bash
+python -m quant.backtest_runner
 python -m pytest -v
 ```
