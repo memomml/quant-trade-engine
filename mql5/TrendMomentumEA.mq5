@@ -10,6 +10,20 @@
 
 #include <Trade\Trade.mqh>
 
+enum ENUM_DD_LIMIT
+{
+   DD_5  = 5,   // 5% Max Drawdown
+   DD_10 = 10,  // 10% Max Drawdown
+   DD_15 = 15,  // 15% Max Drawdown
+   DD_20 = 20,  // 20% Max Drawdown
+   DD_25 = 25,  // 25% Max Drawdown
+   DD_30 = 30,  // 30% Max Drawdown
+   DD_35 = 35,  // 35% Max Drawdown
+   DD_40 = 40,  // 40% Max Drawdown
+   DD_45 = 45,  // 45% Max Drawdown
+   DD_50 = 50   // 50% Max Drawdown
+};
+
 input group "=== Strategy Parameters ==="
 input int    InpFastEmaPeriod = 20;      // Fast EMA Period
 input int    InpSlowEmaPeriod = 50;      // Slow EMA Period
@@ -21,12 +35,14 @@ input group "=== Risk Management ==="
 input int    InpAtrPeriod     = 14;      // ATR Period
 input double InpSlAtrMult     = 2.2;     // Stop Loss ATR Multiplier
 input double InpRrTarget      = 1.8;     // Risk:Reward Target Multiplier
-input double InpRiskPercent   = 1.0;     // Risk Per Trade (% of Equity)
-input ulong  InpMagicNumber   = 202611;  // EA Magic Number
+input double        InpRiskPercent   = 1.0;     // Risk Per Trade (% of Equity)
+input ENUM_DD_LIMIT InpMaxDrawdown   = DD_10;   // Max Drawdown Limit (5%-50%)
+input ulong         InpMagicNumber   = 202611;  // EA Magic Number
 
 CTrade   trade;
 int      hFastEma, hSlowEma, hRsi, hAtr;
 datetime lastBarTime = 0;
+double   peakEquity  = 0.0;
 
 //+------------------------------------------------------------------+
 //| Expert initialization function                                   |
@@ -109,6 +125,12 @@ double CalculateLotSize(double slDistance)
 //+------------------------------------------------------------------+
 void OnTick()
 {
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   if(eq > peakEquity) peakEquity = eq;
+   double curDD = (peakEquity > 0) ? ((peakEquity - eq) / peakEquity * 100.0) : 0.0;
+   if(curDD >= (double)InpMaxDrawdown)
+      return;
+
    datetime currentBar = iTime(_Symbol, _Period, 0);
    if(currentBar == lastBarTime)
       return;
