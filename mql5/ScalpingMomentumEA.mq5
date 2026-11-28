@@ -5,42 +5,43 @@
 //+------------------------------------------------------------------+
 #property copyright "Copyright 2026, Memo Fx (@memomml)"
 #property link      "https://github.com/memomml/quant-trade-engine"
-#property version   "1.00"
+#property version   "2.00"
 #property strict
 
 #include <Trade\Trade.mqh>
 
-input group "=== Scalping Parameters (M1 / M5) ==="
-input int    InpEmaFast       = 9;       // Fast EMA Period
-input int    InpEmaMid        = 21;      // Mid EMA Period
-input int    InpEmaTrend      = 200;     // Trend Filter EMA Period
-input int    InpRsiPeriod     = 7;       // Fast RSI Period
-input double InpRsiMin        = 45.0;    // RSI Entry Min
-input double InpRsiMax        = 65.0;    // RSI Entry Max
+input group "=== Bollinger Session Scalper (M5) ==="
+input int    InpBbPeriod       = 20;     // Bollinger Bands Period
+input double InpBbDeviation    = 2.0;    // Bollinger Bands StdDev
+input int    InpRsiPeriod      = 14;     // RSI Period
+input double InpRsiLow         = 35.0;   // RSI Oversold (Buy)
+input double InpRsiHigh        = 65.0;   // RSI Overbought (Sell)
+
+input group "=== Session Filter (Server/UTC) ==="
+input bool   InpUseSession     = true;   // Enable Session Filter
+input int    InpSessionStart   = 12;     // Session Start Hour
+input int    InpSessionEnd     = 19;     // Session End Hour
 
 input group "=== Risk & Spread Filter ==="
-input int    InpAtrPeriod     = 14;      // ATR Period
-input double InpSlAtrMult     = 1.2;     // Stop Loss ATR Multiplier
-input double InpRrTarget      = 1.5;     // Risk:Reward Target Multiplier
-input double InpRiskPercent   = 0.5;     // Risk Per Trade (% of Equity)
-input int    InpMaxSpreadPts  = 35;      // Max Allowed Spread (Points)
-input ulong  InpMagicNumber   = 202612;  // EA Magic Number
+input int    InpAtrPeriod      = 14;     // ATR Period
+input double InpSlAtrMult      = 1.5;    // Stop Loss ATR Multiplier
+input double InpRrTarget       = 1.6;    // Risk:Reward Target Multiplier
+input double InpRiskPercent    = 1.0;    // Risk Per Trade (% of Equity)
+input int    InpMaxSpreadPts   = 35;     // Max Allowed Spread (Points)
+input ulong  InpMagicNumber    = 202612; // EA Magic Number
 
 CTrade   trade;
-int      hEmaFast, hEmaMid, hEmaTrend, hRsi, hAtr;
+int      hBands, hRsi, hAtr;
 datetime lastBarTime = 0;
 
 int OnInit()
 {
    trade.SetExpertMagicNumber(InpMagicNumber);
-   hEmaFast  = iMA(_Symbol, _Period, InpEmaFast,  0, MODE_EMA, PRICE_CLOSE);
-   hEmaMid   = iMA(_Symbol, _Period, InpEmaMid,   0, MODE_EMA, PRICE_CLOSE);
-   hEmaTrend = iMA(_Symbol, _Period, InpEmaTrend, 0, MODE_EMA, PRICE_CLOSE);
-   hRsi      = iRSI(_Symbol, _Period, InpRsiPeriod, PRICE_CLOSE);
-   hAtr      = iATR(_Symbol, _Period, InpAtrPeriod);
+   hBands = iBands(_Symbol, _Period, InpBbPeriod, 0, InpBbDeviation, PRICE_CLOSE);
+   hRsi   = iRSI(_Symbol, _Period, InpRsiPeriod, PRICE_CLOSE);
+   hAtr   = iATR(_Symbol, _Period, InpAtrPeriod);
 
-   if(hEmaFast == INVALID_HANDLE || hEmaMid == INVALID_HANDLE ||
-      hEmaTrend == INVALID_HANDLE || hRsi == INVALID_HANDLE || hAtr == INVALID_HANDLE)
+   if(hBands == INVALID_HANDLE || hRsi == INVALID_HANDLE || hAtr == INVALID_HANDLE)
       return(INIT_FAILED);
 
    return(INIT_SUCCEEDED);
@@ -48,9 +49,7 @@ int OnInit()
 
 void OnDeinit(const int reason)
 {
-   IndicatorRelease(hEmaFast);
-   IndicatorRelease(hEmaMid);
-   IndicatorRelease(hEmaTrend);
+   IndicatorRelease(hBands);
    IndicatorRelease(hRsi);
    IndicatorRelease(hAtr);
 }
@@ -72,13 +71,13 @@ bool HasOpenPosition()
 
 double CalculateLotSize(double slDistance)
 {
-   double equity     = AccountInfoDouble(ACCOUNT_EQUITY);
-   double riskMoney  = equity * (InpRiskPercent / 100.0);
-   double tickValue  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
-   double tickSize   = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
-   double minLot     = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
-   double maxLot     = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
-   double lotStep    = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   double equity    = AccountInfoDouble(ACCOUNT_EQUITY);
+   double riskMoney = equity * (InpRiskPercent / 100.0);
+   double tickValue = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+   double tickSize  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
+   double minLot    = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   double maxLot    = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
+   double lotStep   = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
 
    if(slDistance <= 0 || tickValue <= 0 || tickSize <= 0)
       return minLot;
@@ -99,34 +98,52 @@ void OnTick()
       return;
    lastBarTime = currentBar;
 
-   long spread = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);
-   if(spread > InpMaxSpreadPts)
+   if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > InpMaxSpreadPts)
       return;
+
+   if(InpUseSession)
+   {
+      MqlDateTime dt;
+      TimeToStruct(TimeCurrent(), dt);
+      if(dt.hour < InpSessionStart || dt.hour > InpSessionEnd)
+         return;
+   }
 
    if(HasOpenPosition())
       return;
 
-   double fVal[2], mVal[2], tVal[2], rVal[2], aVal[2];
-   if(CopyBuffer(hEmaFast,  0, 1, 2, fVal) < 2) return;
-   if(CopyBuffer(hEmaMid,   0, 1, 2, mVal) < 2) return;
-   if(CopyBuffer(hEmaTrend, 0, 1, 2, tVal) < 2) return;
-   if(CopyBuffer(hRsi,      0, 1, 2, rVal) < 2) return;
-   if(CopyBuffer(hAtr,      0, 1, 2, aVal) < 2) return;
+   double upper[3], lower[3], rsiVal[3], atrVal[3];
+   if(CopyBuffer(hBands, 1, 1, 2, upper) < 2) return;
+   if(CopyBuffer(hBands, 2, 1, 2, lower) < 2) return;
+   if(CopyBuffer(hRsi,   0, 1, 2, rsiVal) < 2) return;
+   if(CopyBuffer(hAtr,   0, 1, 2, atrVal) < 2) return;
 
-   if(aVal[1] <= 0)
-      return;
+   double atrNow = atrVal[1];
+   if(atrNow <= 0) return;
 
-   if(fVal[1] > mVal[1] && mVal[1] > tVal[1] &&
-      rVal[1] >= InpRsiMin && rVal[1] <= InpRsiMax)
+   double prevLow   = iLow(_Symbol, _Period, 2);
+   double prevHigh  = iHigh(_Symbol, _Period, 2);
+   double barOpen   = iOpen(_Symbol, _Period, 1);
+   double barClose  = iClose(_Symbol, _Period, 1);
+   int    digits    = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
+   double slDist    = InpSlAtrMult * atrNow;
+   double lots      = CalculateLotSize(slDist);
+
+   // Long: previous bar swept Lower BB + RSI < 35 + bullish close
+   if(prevLow <= lower[1] && rsiVal[1] < InpRsiLow && barClose > barOpen)
    {
-      double ask    = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-      int    digits = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
-      double slDist = InpSlAtrMult * aVal[1];
-      double sl     = NormalizeDouble(ask - slDist, digits);
-      double tp     = NormalizeDouble(ask + slDist * InpRrTarget, digits);
-      double lots   = CalculateLotSize(slDist);
-
-      trade.Buy(lots, _Symbol, ask, sl, tp, "ScalpingMomentumEA");
+      double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+      double sl  = NormalizeDouble(ask - slDist, digits);
+      double tp  = NormalizeDouble(ask + slDist * InpRrTarget, digits);
+      trade.Buy(lots, _Symbol, ask, sl, tp, "ScalpBB_Long");
+   }
+   // Short: previous bar swept Upper BB + RSI > 65 + bearish close
+   else if(prevHigh >= upper[1] && rsiVal[1] > InpRsiHigh && barClose < barOpen)
+   {
+      double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+      double sl  = NormalizeDouble(bid + slDist, digits);
+      double tp  = NormalizeDouble(bid - slDist * InpRrTarget, digits);
+      trade.Sell(lots, _Symbol, bid, sl, tp, "ScalpBB_Short");
    }
 }
 //+------------------------------------------------------------------+

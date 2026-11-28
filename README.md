@@ -32,12 +32,14 @@
 | **Risk : Reward** | **`1 : 1.65`** |
 | **Profit Factor** | `1.08` |
 
-### 3. `XAUUSD` — Gold 5M Scalping (`13,527` Bars, 60 Days, `mql5/ScalpingMomentumEA.mq5`)
+### 3. `XAUUSD` — Gold 5M Bollinger Session Scalper (`13,527` Bars, 60 Days, `mql5/ScalpingMomentumEA.mq5`)
 | Metric | Value |
 | :--- | :--- |
-| **Total Trades** | High-Frequency (`400+` Trades) |
-| **Timeframe** | `M5` / `M1` (`EMA 9/21/200` + `RSI 7` + Spread Filter) |
-| **Note** | Raw 5M EMA scalping experiences higher intraday noise vs `1D` Swing (`66.67%` WR, `PF 3.60`) |
+| **Strategy** | `BB(20, 2.0)` + `RSI(14)` + London/NY Overlap (`12:00–19:00 UTC`) |
+| **Total Trades** | `81` (`41` Wins / `40` Losses) |
+| **Win Rate** | **`50.62%`** (`> 50%`!) |
+| **Risk : Reward** | **`1 : 1.60`** |
+| **Profit Factor** | **`1.64`** |
 
 ## 🛠️ Using the MT5 Expert Advisor
 
