@@ -48,9 +48,10 @@
 2. Open **MetaEditor**, press `F7` to compile.
 3. Attach to `XAUUSD` (`D1` recommended for `66.67%` WR & `2.97%` Max DD) or run in **MT5 Strategy Tester**.
 
-## 🧪 Run Backtest & Tests
+## 🧪 Run Backtest, Stress Tests & Pytest
 
 ```bash
 python -m quant.backtest_runner
+python -m quant.stress_test
 python -m pytest -v
 ```
