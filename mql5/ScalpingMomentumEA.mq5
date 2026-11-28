@@ -17,10 +17,12 @@ input int    InpRsiPeriod      = 14;     // RSI Period
 input double InpRsiLow         = 35.0;   // RSI Oversold (Buy)
 input double InpRsiHigh        = 65.0;   // RSI Overbought (Sell)
 
-input group "=== Session Filter (Server/UTC) ==="
+input group "=== Session Filter & US Open Auto-Stop (UTC) ==="
 input bool   InpUseSession     = true;   // Enable Session Filter
-input int    InpSessionStart   = 12;     // Session Start Hour
-input int    InpSessionEnd     = 19;     // Session End Hour
+input int    InpSessionStart   = 6;      // Session Start Hour (UTC)
+input int    InpSessionEnd     = 12;     // Session End Hour (UTC, before US Open)
+input bool   InpStopOnUsOpen   = true;   // Auto-Stop New Trades on US Market Open
+input int    InpUsOpenHour     = 13;     // US Market Open Hour (13 UTC = 20:00 TH)
 
 input group "=== Risk & Spread Filter ==="
 input int    InpAtrPeriod      = 14;     // ATR Period
@@ -101,11 +103,13 @@ void OnTick()
    if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > InpMaxSpreadPts)
       return;
 
-   if(InpUseSession)
+   if(InpUseSession || InpStopOnUsOpen)
    {
       MqlDateTime dt;
       TimeToStruct(TimeCurrent(), dt);
-      if(dt.hour < InpSessionStart || dt.hour > InpSessionEnd)
+      if(InpStopOnUsOpen && dt.hour >= InpUsOpenHour)
+         return;
+      if(InpUseSession && (dt.hour < InpSessionStart || dt.hour > InpSessionEnd))
          return;
    }
 
