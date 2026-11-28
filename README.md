@@ -32,6 +32,13 @@
 | **Risk : Reward** | **`1 : 1.65`** |
 | **Profit Factor** | `1.08` |
 
+### 3. `XAUUSD` — Gold 5M Scalping (`13,527` Bars, 60 Days, `mql5/ScalpingMomentumEA.mq5`)
+| Metric | Value |
+| :--- | :--- |
+| **Total Trades** | High-Frequency (`400+` Trades) |
+| **Timeframe** | `M5` / `M1` (`EMA 9/21/200` + `RSI 7` + Spread Filter) |
+| **Note** | Raw 5M EMA scalping experiences higher intraday noise vs `1D` Swing (`66.67%` WR, `PF 3.60`) |
+
 ## 🛠️ Using the MT5 Expert Advisor
 
 1. Copy [`mql5/TrendMomentumEA.mq5`](mql5/TrendMomentumEA.mq5) into your MT5 `MQL5/Experts/` folder.
