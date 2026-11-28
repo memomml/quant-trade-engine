@@ -36,10 +36,11 @@
 | Metric | Value |
 | :--- | :--- |
 | **Strategy** | `BB(20, 2.0)` + `RSI(14)` + London/NY Overlap (`12:00–19:00 UTC`) |
-| **Total Trades** | `81` (`41` Wins / `40` Losses) |
-| **Win Rate** | **`50.62%`** (`> 50%`!) |
-| **Risk : Reward** | **`1 : 1.60`** |
-| **Profit Factor** | **`1.64`** |
+| **Total Trades** | `82` (`41` Wins / `41` Losses) |
+| **Win Rate** | **`50.00%`** |
+| **Target Risk : Reward** | **`1 : 1.60`** |
+| **Profit Factor** | **`1.60`** |
+| **Total Return / Max DD** | **`+26.97%`** / **`7.73%`** |
 
 ## 🛠️ Using the MT5 Expert Advisor
 
