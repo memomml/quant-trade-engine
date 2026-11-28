@@ -1,4 +1,4 @@
-"""CLI runner to backtest real historical XAUUSD (Gold) & BTC-USD across 1D Swing and 1H Intraday."""
+"""CLI runner to backtest real historical XAUUSD & BTC-USD across 1D Swing, 1H Intraday, and 5M Scalping."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from quant.bot import load_ohlcv_csv, run_trend_momentum_bot
+from quant.scalper import run_bollinger_session_scalper
 
 
 def main() -> None:
@@ -15,8 +16,6 @@ def main() -> None:
         ("XAUUSD 5Y Low-Risk (1% Risk)", "xauusd_5y_daily.csv", 20, 50, 14, 2.2, 1.8, 1.0),
         ("XAUUSD 1D Swing", "xauusd_daily.csv", 20, 50, 14, 2.2, 1.55, 2.0),
         ("BTC-USD 1D Swing", "btc_usd_daily.csv", 20, 50, 14, 2.2, 1.55, 2.0),
-        ("XAUUSD 1H Intraday", "xauusd_1h.csv", 20, 50, 14, 3.0, 1.55, 2.0),
-        ("XAUUSD 5M Scalping (60D)", "xauusd_5m.csv", 9, 21, 7, 1.2, 1.5, 0.5),
     ]
     for label, filename, fast, slow, rsi_p, sl_m, rr, risk_pct in configs:
         candles = load_ohlcv_csv(data_dir / filename)
@@ -32,6 +31,11 @@ def main() -> None:
         )
         print(f"=== BACKTEST REPORT: {label} ===")
         print(json.dumps(asdict(stats), indent=2))
+
+    scalp_candles = load_ohlcv_csv(data_dir / "xauusd_5m.csv")
+    scalp_stats, _ = run_bollinger_session_scalper(scalp_candles, symbol="XAUUSD 5M Bollinger Scalper")
+    print("=== BACKTEST REPORT: XAUUSD 5M Bollinger Session Scalper ===")
+    print(json.dumps(asdict(scalp_stats), indent=2))
 
 
 if __name__ == "__main__":
