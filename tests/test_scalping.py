@@ -15,3 +15,18 @@ def test_xauusd_5m_bollinger_session_scalper():
     assert stats.profit_factor >= 1.5
     assert stats.total_return_pct > 20.0
     assert len(trades) == stats.total_trades
+
+
+def test_xauusd_5m_scalper_stops_on_us_open():
+    data_path = Path(__file__).resolve().parent.parent / "data" / "xauusd_5m.csv"
+    candles = load_ohlcv_csv(data_path)
+    stats, trades = run_bollinger_session_scalper(
+        candles,
+        symbol="XAUUSD 5M Pre-US",
+        session_start_utc=6,
+        session_end_utc=12,
+        stop_on_us_open_utc=13,
+    )
+    assert stats.total_trades >= 50
+    assert stats.profit_factor > 1.2
+    assert all(int(t.entry_date.split(" ")[1].split(":")[0]) < 13 for t in trades)

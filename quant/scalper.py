@@ -19,6 +19,7 @@ def run_bollinger_session_scalper(
     rr_target: float = 1.6,
     session_start_utc: int = 12,
     session_end_utc: int = 19,
+    stop_on_us_open_utc: int | None = None,
     initial_capital: float = 10_000.0,
     risk_per_trade_pct: float = 1.0,
 ) -> tuple[FullBacktestStats, list[TradeRecord]]:
@@ -78,6 +79,8 @@ def run_bollinger_session_scalper(
             continue
 
         hour_utc = int(c.date.split(" ")[1].split(":")[0])
+        if stop_on_us_open_utc is not None and hour_utc >= stop_on_us_open_utc:
+            continue
         if not (session_start_utc <= hour_utc <= session_end_utc):
             continue
 
